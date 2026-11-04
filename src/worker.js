@@ -1,3 +1,5 @@
+import { handleMarketingEvent } from './marketing-event.js';
+
 const SUPABASE_REST = 'https://lhinolmdpaonyuxbgzbw.supabase.co/rest/v1';
 const SUPABASE_KEY = 'sb_publishable_VOxqH2mDGhJBzzN-qGpETg_QNkInRzy';
 const ORIGIN = 'https://valletantiauguri.com.br';
@@ -85,6 +87,11 @@ async function article(slug, url, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    // Registra eventos do funil sem interferir no blog e no sitemap.
+    if (url.pathname === '/api/marketing-event') {
+      return handleMarketingEvent(request, env);
+    }
 
     if (url.pathname === '/sitemap.xml') return sitemap();
 

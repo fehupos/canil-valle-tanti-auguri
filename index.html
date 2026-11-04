@@ -6,6 +6,9 @@
   <title>Canil Valle Tanti Auguri | Especializado em Chihuahuas em Guarulhos - SP</title>
   <link rel="icon" type="image/svg+xml" href="https://lhinolmdpaonyuxbgzbw.supabase.co/storage/v1/object/public/puppy-photos/site/12.svg">
   
+  <!-- Funil de Marketing: visitas e cliques no WhatsApp -->
+  <script defer src="/marketing-tracker.js"></script>
+
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- FontAwesome & Google Fonts -->
@@ -1507,7 +1510,7 @@
 
               <div class="pt-2 flex gap-2">
                 <button onclick="openPuppyModal('${dog.id}')" class="min-w-0 flex-1 py-2 bg-brand-800 hover:bg-brand-900 text-white text-xs font-bold rounded-lg transition-colors">Ver Detalhes</button>
-                <a href="https://wa.me/5511913153403?text=${msgWhatsapp}" target="_blank" class="min-w-0 flex-1 px-1 py-2 bg-[#25D366] hover:bg-[#1FAE55] text-white rounded-lg text-[10px] font-bold transition-colors flex items-center justify-center gap-1" title="Mais Informações">
+                <a data-puppy-id="${dog.id}" href="https://wa.me/5511913153403?text=${msgWhatsapp}" target="_blank" class="min-w-0 flex-1 px-1 py-2 bg-[#25D366] hover:bg-[#1FAE55] text-white rounded-lg text-[10px] font-bold transition-colors flex items-center justify-center gap-1" title="Mais Informações">
                   <i class="fa-brands fa-whatsapp text-xs"></i>
                   <span class="whitespace-nowrap">Mais Informações</span>
                 </a>
@@ -1565,7 +1568,7 @@
               <div class="flex justify-between py-1 border-b border-brand-200"><span class="text-brand-600">Status:</span><span class="font-bold">${statusLabel}</span></div>
             </div>
             ${dog.detalhes ? `<p class="text-xs text-brand-700 bg-brand-50 p-3 rounded-lg border border-brand-200">${dog.detalhes}</p>` : ''}
-            <a href="https://wa.me/5511913153403?text=${msgWhatsapp}" target="_blank" class="w-full py-3 bg-[#25D366] hover:bg-[#1FAE55] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-lg transition-colors">
+            <a data-puppy-id="${dog.id}" href="https://wa.me/5511913153403?text=${msgWhatsapp}" target="_blank" class="w-full py-3 bg-[#25D366] hover:bg-[#1FAE55] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-lg transition-colors">
               <i class="fa-brands fa-whatsapp text-lg"></i> Falar com o Consultor no WhatsApp
             </a>
           </div>
