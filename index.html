@@ -2,12 +2,16 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
+  <meta name="referrer" content="strict-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Canil Valle Tanti Auguri | Especializado em Chihuahuas em Guarulhos - SP</title>
   <link rel="icon" type="image/svg+xml" href="https://lhinolmdpaonyuxbgzbw.supabase.co/storage/v1/object/public/puppy-photos/site/12.svg">
   
-  <!-- Funil de Marketing: visitas e cliques no WhatsApp -->
+  <!-- Marketing e consentimento — a ordem dos scripts é importante. -->
+  <link rel="stylesheet" href="/marketing-privacy.css">
+  <script defer src="/marketing-config.js"></script>
   <script defer src="/marketing-tracker.js"></script>
+  <script defer src="/marketing-privacy.js"></script>
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -550,6 +554,10 @@
   <footer class="bg-brand-900 text-brand-400 text-xs py-6 border-t border-brand-800 text-center">
     <div class="max-w-7xl mx-auto px-4">
       <p>&copy; 2026 Canil Valle Tanti Auguri - Todos os direitos reservados. Especialistas em Chihuahua.</p>
+      <div class="valle-footer-privacy">
+        <a href="/privacidade">Privacidade</a>
+        <button type="button" data-valle-privacy>Preferências de cookies</button>
+      </div>
     </div>
   </footer>
 
@@ -1577,6 +1585,7 @@
 
       document.getElementById('modal-puppy-details').classList.remove('hidden');
       document.getElementById('modal-puppy-details').classList.add('flex');
+      window.ValleMarketing?.trackPuppyView(dog.id);
     }
 
     function closePuppyModal() {
@@ -1586,6 +1595,7 @@
 
     // ADMIN MODAL & TAB LOGIC
     function openAdminModal() {
+      if (window.ValleMarketing?.prepareAdminMode()) return;
       document.getElementById('modal-admin').classList.remove('hidden');
       document.getElementById('modal-admin').classList.add('flex');
       
@@ -2513,6 +2523,7 @@
       await restoreAdminSession();
       await loadSupabaseData();
       loadLatestPosts();
+      if (new URLSearchParams(location.search).get('valle_admin') === '1') openAdminModal();
     }
   </script>
 </body>
