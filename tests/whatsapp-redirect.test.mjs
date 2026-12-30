@@ -7,6 +7,7 @@ import { handleMarketingEvent } from '../src/marketing-event.js';
 
 const site = 'https://valletantiauguri.com.br';
 const destination = 'https://wa.me/5511913153403';
+const greeting = 'Olá! Vim do Instagram';
 const consent = { version:2, analytics:true, ads:false, at:Date.now() };
 const getPage = (suffix = '', headers = {}, host = site) =>
   worker.fetch(new Request(host + '/w/caio' + suffix, {headers}), {});
@@ -18,14 +19,21 @@ async function emulate(response, storage = {}, options = {}) {
   const requests = [];
   const redirects = [];
   const callbacks = {};
+  const manualLink = {};
+  const session = {...options.session};
   const document = {
     visibilityState: options.hidden ? 'hidden' : 'visible',
+    querySelector: selector => selector === '.manual' ? manualLink : null,
     addEventListener: (name, callback) => { callbacks[name] = callback; },
     removeEventListener: name => { delete callbacks[name]; },
   };
   vm.runInNewContext(match[2], {
-    document, Blob, crypto:{ randomUUID },
+    document, Blob, URL, crypto:{ randomUUID },
     localStorage:{getItem:key => storage[key] === undefined ? null : JSON.stringify(storage[key])},
+    sessionStorage:{
+      getItem: key => session[key] === undefined ? null : JSON.stringify(session[key]),
+      setItem: (key, value) => { session[key] = JSON.parse(value); },
+    },
     navigator:{sendBeacon:(url, body) => {
       if (options.rejectBeacon) return false;
       requests.push({url, body});
@@ -40,14 +48,17 @@ async function emulate(response, storage = {}, options = {}) {
     document.visibilityState = 'visible';
     callbacks.visibilitychange();
   }
-  assert.deepEqual(redirects, [destination]);
-  return requests;
+  assert.equal(redirects.length, 1);
+  const url = new URL(redirects[0]);
+  assert.equal(url.origin + url.pathname, destination);
+  assert.equal(manualLink.href, url.href);
+  return { requests, message:url.searchParams.get('text'), session:session.valle_mkt_session_v2 };
 }
 
 test('redirects and records a valid click on production when analytics consent exists', async () => {
   const page = await getPage('?url=https://example.invalid');
   assert.equal(page.headers.get('Cache-Control'), 'no-store');
-  const [beacon] = await emulate(page, {valle_mkt_consent_v2:consent}, {hidden:true});
+  const {requests:[beacon], message, session} = await emulate(page, {valle_mkt_consent_v2:consent}, {hidden:true});
   assert.equal(beacon.url, '/api/marketing-event');
   const payload = JSON.parse(await beacon.body.text());
   assert.equal(payload.seller, 'Caio');
@@ -55,6 +66,9 @@ test('redirects and records a valid click on production when analytics consent e
   assert.equal(payload.utm_source, 'instagram');
   assert.equal(payload.utm_medium, 'direct');
   assert.equal(payload.utm_campaign, undefined);
+  assert.match(payload.lead_reference, /^VT-[0-9A-F]{8}$/);
+  assert.equal(message, greeting + '\nRef. de atendimento: ' + payload.lead_reference);
+  assert.equal(session.reference, payload.lead_reference);
   const request = new Request('https://preview.example.invalid' + beacon.url, {
     method:'POST', headers:{Origin:'https://preview.example.invalid'}, body:beacon.body,
   });
@@ -64,14 +78,32 @@ test('redirects and records a valid click on production when analytics consent e
 });
 
 test('uses a keepalive POST if the beacon is unavailable', async () => {
-  const records = await emulate(await getPage(), {valle_mkt_consent_v2:consent}, {rejectBeacon:true});
+  const {requests:records} = await emulate(await getPage(), {valle_mkt_consent_v2:consent}, {rejectBeacon:true});
   assert.equal(records.length, 1);
   assert.equal(records[0].keepalive, true);
 });
 
 test('test and preview hosts redirect without recording, even with consent', async () => {
-  assert.deepEqual(await emulate(await getPage('?teste=1'), {valle_mkt_consent_v2:consent}), []);
-  assert.deepEqual(await emulate(await getPage('',{},'https://preview.example.invalid'), {valle_mkt_consent_v2:consent}), []);
+  const demo = await emulate(await getPage('?teste=1&v=2'), {valle_mkt_consent_v2:consent});
+  assert.deepEqual(demo.requests, []);
+  assert.equal(demo.message, greeting + '\nRef. de atendimento: VT-00000000');
+  assert.equal(demo.session, undefined);
+  const preview = await emulate(await getPage('',{},'https://preview.example.invalid'), {valle_mkt_consent_v2:consent});
+  assert.deepEqual(preview.requests, []);
+  assert.equal(preview.message, greeting);
+});
+
+test('keeps an existing website reference without overwriting its prior campaign', async () => {
+  const previous = {id:'abcdef12-1111-4111-8111-111111111111',reference:'VT-ABCDEF12',
+    attribution:{utm_source:'google',utm_campaign:'previous'}};
+  const result = await emulate(await getPage('?v=2'), {valle_mkt_consent_v2:consent}, {
+    session:{valle_mkt_session_v2:previous},
+  });
+  assert.deepEqual(result.session, previous);
+  const payload = JSON.parse(await result.requests[0].body.text());
+  assert.equal(payload.lead_reference, previous.reference);
+  assert.equal(payload.utm_source, 'instagram');
+  assert.equal(result.message, greeting + '\nRef. de atendimento: VT-ABCDEF12');
 });
 
 test('no measurement with unknown, declined, expired or admin consent', async () => {
@@ -80,7 +112,12 @@ test('no measurement with unknown, declined, expired or admin consent', async ()
     {valle_mkt_consent_v2:{...consent,analytics:false}},
     {valle_mkt_consent_v2:{...consent,at:Date.now()-181*86400000}},
     {valle_mkt_consent_v2:consent,vt_supabase_session:'session'},
-  ]) assert.deepEqual(await emulate(await getPage(), storage), []);
+  ]) {
+    const result = await emulate(await getPage(), storage);
+    assert.deepEqual(result.requests, []);
+    assert.equal(result.message, greeting);
+    assert.equal(result.session, undefined);
+  }
 });
 
 test('previews and prefetches receive metadata without navigation or counting', async () => {
@@ -95,7 +132,7 @@ test('previews and prefetches receive metadata without navigation or counting', 
     }
   }
   const navigated = await getPage('',{'User-Agent':'WhatsApp/2.0','Sec-Fetch-User':'?1'});
-  assert.deepEqual(await emulate(navigated), []);
+  assert.deepEqual((await emulate(navigated)).requests, []);
 });
 
 test('GET has a delayed status and fallback, HEAD no body and POST is rejected', async () => {
@@ -107,7 +144,8 @@ test('GET has a delayed status and fallback, HEAD no body and POST is rejected',
   assert.match(html, /\.waiting \{ animation:show 0s 220ms/);
   assert.match(html, /\.manual \{ animation:show 0s 2400ms/);
   assert.doesNotMatch(html, /Abrir WhatsApp do Caio/);
-  assert.match(html, /href="https:\/\/wa.me\/5511913153403"/);
+  const link = new URL(html.match(/class="manual" href="([^"]+)"/)[1]);
+  assert.equal(link.searchParams.get('text'), greeting);
   const head = await worker.fetch(new Request(site+'/w/caio',{method:'HEAD'}),{});
   assert.equal(head.status, 200);
   assert.equal(await head.text(), '');
