@@ -106,6 +106,11 @@ export function handleCaioWhatsappRedirect(request) {
     return new Response(null, {status:405, headers});
   }
   const url = new URL(request.url);
+  if (url.pathname !== ROUTE || url.searchParams.has('v')) {
+    url.searchParams.delete('v');
+    headers.set('Location', ROUTE + url.search);
+    return new Response(null, {status:308, headers});
+  }
   const linkPreview = isLinkPreview(request);
   const isTest = url.searchParams.has('teste');
   const canMeasure = url.protocol === 'https:' && LIVE_HOSTS.has(url.hostname) &&

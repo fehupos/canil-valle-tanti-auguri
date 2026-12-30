@@ -84,7 +84,7 @@ test('uses a keepalive POST if the beacon is unavailable', async () => {
 });
 
 test('test and preview hosts redirect without recording, even with consent', async () => {
-  const demo = await emulate(await getPage('?teste=1&v=2'), {valle_mkt_consent_v2:consent});
+  const demo = await emulate(await getPage('?teste=1'), {valle_mkt_consent_v2:consent});
   assert.deepEqual(demo.requests, []);
   assert.equal(demo.message, greeting + '\nRef. de atendimento: VT-00000000');
   assert.equal(demo.session, undefined);
@@ -96,7 +96,7 @@ test('test and preview hosts redirect without recording, even with consent', asy
 test('keeps an existing website reference without overwriting its prior campaign', async () => {
   const previous = {id:'abcdef12-1111-4111-8111-111111111111',reference:'VT-ABCDEF12',
     attribution:{utm_source:'google',utm_campaign:'previous'}};
-  const result = await emulate(await getPage('?v=2'), {valle_mkt_consent_v2:consent}, {
+  const result = await emulate(await getPage(), {valle_mkt_consent_v2:consent}, {
     session:{valle_mkt_session_v2:previous},
   });
   assert.deepEqual(result.session, previous);
@@ -104,6 +104,18 @@ test('keeps an existing website reference without overwriting its prior campaign
   assert.equal(payload.lead_reference, previous.reference);
   assert.equal(payload.utm_source, 'instagram');
   assert.equal(result.message, greeting + '\nRef. de atendimento: VT-ABCDEF12');
+});
+
+test('legacy links redirect to the official path without losing test mode', async () => {
+  for (const [suffix, location] of [
+    ['?v=2', '/w/caio'], ['?teste=1&v=2', '/w/caio?teste=1'], ['/?v=2', '/w/caio'],
+  ]) {
+    const response = await getPage(suffix);
+    assert.equal(response.status, 308);
+    assert.equal(response.headers.get('Location'), location);
+    assert.equal(await response.text(), '');
+  }
+  assert.equal((await getPage()).status, 200);
 });
 
 test('no measurement with unknown, declined, expired or admin consent', async () => {
