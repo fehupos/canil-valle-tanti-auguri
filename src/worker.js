@@ -1,4 +1,5 @@
 import { handleMarketingEvent } from './marketing-event.js';
+import { handleCaioWhatsappRedirect } from './whatsapp-redirect.js';
 
 const SUPABASE_REST = 'https://lhinolmdpaonyuxbgzbw.supabase.co/rest/v1';
 const SUPABASE_KEY = 'sb_publishable_VOxqH2mDGhJBzzN-qGpETg_QNkInRzy';
@@ -87,6 +88,8 @@ async function article(slug, url, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    if (url.pathname === '/w/caio' || url.pathname === '/w/caio/') return handleCaioWhatsappRedirect(request);
 
     // Registra eventos do funil sem interferir no blog e no sitemap.
     if (url.pathname === '/api/marketing-event') {
