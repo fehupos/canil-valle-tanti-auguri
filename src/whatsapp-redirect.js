@@ -73,7 +73,7 @@ export function handleCaioWhatsappRedirect(request) {
   const nonce = crypto.randomUUID();
   headers.set('Content-Type', 'text/html; charset=utf-8');
   headers.set('Content-Security-Policy', "default-src 'none'; script-src 'nonce-" + nonce +
-    "'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'");
+    "'; style-src 'nonce-" + nonce + "'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'");
   if (request.method === 'HEAD') return new Response(null, {headers});
 
   return new Response(`<!doctype html>
@@ -83,9 +83,21 @@ export function handleCaioWhatsappRedirect(request) {
 <title>Atendimento com Caio | Valle Tanti Auguri</title>
 <meta property="og:title" content="Atendimento com Caio | Valle Tanti Auguri">
 <meta property="og:description" content="Continue seu atendimento pelo WhatsApp.">
+<style nonce="${nonce}">
+  body { margin:0; min-height:100svh; display:grid; place-items:center; background:#fff; color:#243a42; font:1rem/1.5 system-ui,sans-serif; }
+  main { position:relative; display:grid; justify-items:center; text-align:center; padding:1.25rem; }
+  .waiting,.manual { grid-area:1 / 1; margin:0; visibility:hidden; }
+  .waiting { animation:show 0s 220ms forwards, hide 0s 2400ms forwards; }
+  .manual { animation:show 0s 2400ms forwards; color:#146149; }
+  @keyframes show { to { visibility:visible; } }
+  @keyframes hide { to { visibility:hidden; } }
+</style>
 ${linkPreview ? '' : '<noscript><meta http-equiv="refresh" content="0;url=' + CAIO_WHATSAPP + '"></noscript>'}
 </head><body>
-<p><a href="${CAIO_WHATSAPP}">Abrir WhatsApp do Caio</a></p>
+${linkPreview ? '' : `<main>
+  <p class="waiting" role="status">Aguarde, estamos abrindo o WhatsApp…</p>
+  <a class="manual" href="${CAIO_WHATSAPP}">Continuar pelo WhatsApp</a>
+</main>`}
 ${linkPreview ? '' : '<script nonce="' + nonce + '">' + redirectScript(canMeasure) + '</script>'}
 </body></html>`, {headers});
 }

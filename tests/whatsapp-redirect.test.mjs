@@ -93,8 +93,15 @@ test('previews and prefetches receive metadata without navigation or counting', 
   assert.deepEqual(await emulate(navigated), []);
 });
 
-test('GET route has an accessible fallback, HEAD no body and POST is rejected', async () => {
-  const html = await (await getPage()).text();
+test('GET has a delayed status and fallback, HEAD no body and POST is rejected', async () => {
+  const response = await getPage();
+  const html = await response.text();
+  const nonce = html.match(/<style nonce="([^"]+)">/)[1];
+  assert.ok(response.headers.get('Content-Security-Policy').includes("style-src 'nonce-" + nonce + "'"));
+  assert.match(html, /Aguarde, estamos abrindo o WhatsApp…/);
+  assert.match(html, /\.waiting \{ animation:show 0s 220ms/);
+  assert.match(html, /\.manual \{ animation:show 0s 2400ms/);
+  assert.doesNotMatch(html, /Abrir WhatsApp do Caio/);
   assert.match(html, /href="https:\/\/wa.me\/5511913153403"/);
   const head = await worker.fetch(new Request(site+'/w/caio',{method:'HEAD'}),{});
   assert.equal(head.status, 200);
