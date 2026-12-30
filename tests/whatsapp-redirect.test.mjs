@@ -85,9 +85,14 @@ test('no measurement with unknown, declined, expired or admin consent', async ()
 
 test('previews and prefetches receive metadata without navigation or counting', async () => {
   for (const headers of [{'User-Agent':'facebookexternalhit/1.1'},{'Sec-Purpose':'prefetch'}]) {
-    const html = await (await getPage('',headers)).text();
-    assert.match(html,/og:title/);
-    assert.doesNotMatch(html,/<script|http-equiv="refresh"/);
+    for (const suffix of ['', '?teste=1']) {
+      const html = await (await getPage(suffix,headers)).text();
+      assert.match(html,/og:title/);
+      assert.match(html,/<meta property="og:image" content="https:\/\/valletantiauguri\.com\.br\/og\/caio-whatsapp\.png">/);
+      assert.match(html,/<meta property="og:image:width" content="1200">/);
+      assert.match(html,/<meta property="og:image:height" content="630">/);
+      assert.doesNotMatch(html,/<script|http-equiv="refresh"/);
+    }
   }
   const navigated = await getPage('',{'User-Agent':'WhatsApp/2.0','Sec-Fetch-User':'?1'});
   assert.deepEqual(await emulate(navigated), []);

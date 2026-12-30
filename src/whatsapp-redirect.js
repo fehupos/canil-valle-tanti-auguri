@@ -1,4 +1,5 @@
 const CAIO_WHATSAPP = 'https://wa.me/5511913153403';
+const CAIO_SHARE_IMAGE = 'https://valletantiauguri.com.br/og/caio-whatsapp.png';
 const ROUTE = '/w/caio';
 const LIVE_HOSTS = new Set(['valletantiauguri.com.br', 'www.valletantiauguri.com.br']);
 const PREVIEW_AGENTS = /facebookexternalhit|facebot|meta-externalagent|meta-externalfetcher|^whatsapp\/|bot\b|crawler|spider|preview/i;
@@ -83,6 +84,11 @@ export function handleCaioWhatsappRedirect(request) {
 <title>Atendimento com Caio | Valle Tanti Auguri</title>
 <meta property="og:title" content="Atendimento com Caio | Valle Tanti Auguri">
 <meta property="og:description" content="Continue seu atendimento pelo WhatsApp.">
+<meta property="og:image" content="${CAIO_SHARE_IMAGE}">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Atendimento com Caio, com as marcas WhatsApp e Canil Valle Tanti Auguri">
 <style nonce="${nonce}">
   body { margin:0; min-height:100svh; display:grid; place-items:center; background:#fff; color:#243a42; font:1rem/1.5 system-ui,sans-serif; }
   main { position:relative; display:grid; justify-items:center; text-align:center; padding:1.25rem; }
